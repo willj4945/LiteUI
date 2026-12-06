@@ -90,8 +90,9 @@ Graphics quality is never changed. CVars this client doesn't have are skipped an
 |---|---|
 | Action bars 1–3 | stacked 3 × 12 at bottom center; empty slots hidden; bar art and page arrows off |
 | Action bars 4–5 | vertical, side by side at the right edge |
-| Action bars 6–8 | where they were, with empty slots hidden |
-| Stance (druid forms) | centered just above bar 3 |
+| Action bar 6 | 4th row of the stack, above bar 3 |
+| Action bars 7–8 | where they were, with empty slots hidden |
+| Stance (druid forms) | centered just above the bar stack |
 | Pet bar | to the left of the stance bar |
 | XP / reputation | thin flat bars directly under bar 1 (XP bottom, rep above); text on hover |
 | Micro menu + bags | compact row in the bottom-right corner, **invisible until you hover it** |

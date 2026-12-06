@@ -1,6 +1,6 @@
 -- Layout through Blizzard's Edit Mode (so positions are stored and applied by the client,
--- not by addon code at runtime). `/lui layout` builds a "LiteUI" account layout from your
--- current one: bars 1-3 stacked bottom-center, stance/pet above, bars 4-5 vertical on the
+-- not by addon code at runtime). `/lui layout` builds a "LiteUI" layout from your current
+-- one and hands it to Edit Mode's Import: bars 1-3 stacked bottom-center, stance/pet above, bars 4-5 vertical on the
 -- right edge, empty slots hidden, unit frames and cast bar above the bars, chat bottom-left,
 -- damage/threat meters stacked bottom-right at one uniform size.
 -- Every enum is looked up by name; anything this client lacks is skipped.
@@ -52,8 +52,7 @@ local PLACEMENTS = {
 }
 
 local function Supported()
-	return C_EditMode and C_EditMode.GetLayouts and C_EditMode.SaveLayouts
-		and C_EditMode.SetActiveLayout and Enum and Enum.EditModeSystem
+	return C_EditMode and C_EditMode.GetLayouts and Enum and Enum.EditModeSystem
 end
 ns.EditModeSupported = Supported
 
@@ -185,37 +184,15 @@ local function BuildLayout()
 	return layout, info, presets, placed
 end
 
-function ns.ApplyLayout()
-	if not Supported() then
-		ns.Print("Edit Mode API not available in this client; arrange frames with Edit Mode manually.")
-		return false
-	end
-	if InCombatLockdown() then
-		ns.Print("in combat; layout will be applied when combat ends.")
-		ns.RunOutOfCombat(ns.ApplyLayout)
-		return false
-	end
-	local layout, info, presets, placed = BuildLayout()
-	if not layout then
-		ns.Print("could not read the current Edit Mode layout.")
-		return false
-	end
-	local slot
-	for i, l in ipairs(info.layouts) do
-		if l.layoutName == LAYOUT_NAME then slot = i break end
-	end
-	slot = slot or (#info.layouts + 1)
-	info.layouts[slot] = layout
-	info.activeLayout = #presets + slot
-	C_EditMode.SaveLayouts(info)
-	C_EditMode.SetActiveLayout(info.activeLayout)
-	ns.Print(("Edit Mode layout '%s' saved and activated (%d frames arranged). /reload recommended.")
-		:format(LAYOUT_NAME, placed or 0))
-	return true
-end
-
+-- Blizzard owns Edit Mode layouts: a layout saved from addon code is overwritten by the
+-- Edit Mode manager's own copy. So we hand Blizzard an import string and the user pastes it
+-- into Edit Mode > Import. Taint-free, and the layout persists like any manual one.
 StaticPopupDialogs.LITEUI_EXPORT = {
-	text = "LiteUI Edit Mode layout: copy (Ctrl+C), then paste in Edit Mode > Import.",
+	text = "|cff33bbffLiteUI layout|r - one paste to finish:\n\n"
+		.. "1. Ctrl+C (the text below is already selected)\n"
+		.. "2. Esc > Edit Mode\n"
+		.. "3. Layout dropdown > Import\n"
+		.. "4. Ctrl+V, name it LiteUI, Import, then Save",
 	button1 = OKAY or "Okay",
 	hasEditBox = true,
 	editBoxWidth = 320,
@@ -232,13 +209,22 @@ StaticPopupDialogs.LITEUI_EXPORT = {
 	preferredIndex = 3,
 }
 
-function ns.ExportLayout()
-	if not Supported() or not C_EditMode.ConvertLayoutInfoToString then
-		ns.Print("Edit Mode export not available in this client.")
-		return
+function ns.ApplyLayout()
+	if not (Supported() and C_EditMode.ConvertLayoutInfoToString) then
+		ns.Print("Edit Mode import is not available in this client; arrange frames with Edit Mode manually.")
+		return false
 	end
-	local layout = BuildLayout()
-	if not layout then return end
+	local layout, _, _, placed = BuildLayout()
+	if not layout then
+		ns.Print("could not read the current Edit Mode layout.")
+		return false
+	end
 	local str = C_EditMode.ConvertLayoutInfoToString(layout)
+	if not str or str == "" then
+		ns.Print("could not export the layout.")
+		return false
+	end
 	StaticPopup_Show("LITEUI_EXPORT", nil, nil, str)
+	ns.Print(("layout ready (%d frames arranged): paste it in Edit Mode > Import, then Save."):format(placed or 0))
+	return true
 end

@@ -34,5 +34,8 @@ read_globals = {
 	"FCF_GetChatWindowInfo", "FCF_OpenNewWindow", "FCF_ResetChatWindows", "FCF_SavePositionAndDimensions",
 	"FCF_SelectDockFrame", "FCF_SetChatWindowFontSize", "GetChatWindowChannels", "GetMouseFoci", "GetMouseFocus",
 	"MinimapBackdrop", "MinimapZoneText", "MinimapZoneTextButton", "TimeManagerClockButton", "TimeManagerClockTicker",
+	-- threat / dump (v1.2)
+	"UnitDetailedThreatSituation", "UnitCanAttack", "UnitExists", "UnitName", "UnitIsUnit", "IsInRaid", "IsInGroup",
+	"GetNumGroupMembers", "UnitAffectingCombat",
 	"_G",
 }

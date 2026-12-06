@@ -13,6 +13,8 @@ ns.CVAR_PRESET = {
 	{ "nameplateOtherBottomInset", "0.1" },
 	{ "ShowClassColorInNameplate", "1" },
 	{ "ShowClassColorInFriendlyNameplate", "1" },
+	-- Action bars: hide empty slots on bars without abilities
+	{ "alwaysShowActionBars", "0" },
 	-- Party / raid frames
 	{ "raidFramesDisplayClassColor", "1" },
 	{ "raidOptionDisplayPets", "0" },
@@ -43,6 +45,13 @@ local function CVarExists(name)
 		return C_CVar.GetCVarInfo(name) ~= nil
 	end
 	return GetCVar(name) ~= nil
+end
+
+function ns.SetCVarIfExists(name, value)
+	if not CVarExists(name) then return false end
+	local setter = (C_CVar and C_CVar.SetCVar) or SetCVar
+	setter(name, value)
+	return true
 end
 
 function ns.ApplyCVars()

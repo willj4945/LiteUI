@@ -29,25 +29,30 @@ The memory target is under 250 KB. Check it with `/lui mem`.
 ## Install
 1. Copy the `LiteUI` folder to `World of Warcraft/_forever_/Interface/AddOns/LiteUI`. The folder name must be `LiteUI`.
 2. Start the game and log in. LiteUI offers its recommended settings once (a Yes/No prompt).
-3. Accept the **organise your UI?** prompt (or run `/lui setup` any time), then `/reload`.
+3. Accept the **organise your UI?** prompt (or run `/lui setup` any time). Chat is organised right away.
+4. A second popup holds the **LiteUI layout** string, already selected. Do the one paste Blizzard requires:
+   **Ctrl+C → Esc → Edit Mode → Layout dropdown → Import → Ctrl+V → name it `LiteUI` → Import → Save**, then `/reload`.
+
+   *Why a paste?* Blizzard owns Edit Mode layouts. A layout saved directly by an addon gets overwritten by Edit Mode's own copy, and touching Edit Mode's internals would taint your action bars. Importing is Blizzard's own path, so the layout persists like one you made yourself.
 
 `LiteUI_Forever.toc` targets interface **16001**. `LiteUI.toc` is an identical fallback for clients that ignore the TOC suffix. If a patch bumps the interface number, update `## Interface:` in both files.
 
 ## Commands
 ```
 /lui setup               organise everything: bars, frames, meters + chat tabs (asks first)
-/lui bars                bars/frames only (same as /lui layout)
+/lui bars                bars/frames only: shows the Edit Mode import string (same as /lui layout)
+/lui threat              show/hide a sample threat window to check placement
 /lui chat                reset chat to the LiteUI tabs
 /lui status              module states
-/lui toggle <module>     actionbars | units | auras | tooltip | chat | minimap | declutter | movers | meters | cvars   (then /reload)
+/lui toggle <module>     actionbars | units | auras | tooltip | chat | minimap | declutter | movers | meters | threat | cvars   (then /reload)
 /lui cvars               apply the settings preset
 /lui layout              create + activate the "LiteUI" Edit Mode layout
-/lui layout export       show an import string (Edit Mode > Import) to share the layout
 /lui movers save on|off  keep dragged window positions across sessions (default: session only)
 /lui movers reset        forget dragged positions
 /lui mem                 memory use
 /lui errors              anything that failed to style (send this if something looks off)
 /lui inspect             name of the frame under the mouse (for bug reports)
+/lui dump <Frame|editmode>  save a frame's / the layout's structure to SavedVariables/LiteUI.lua (for bug reports)
 /lui reset               restore defaults (then /reload)
 ```
 
@@ -58,7 +63,8 @@ The memory target is under 250 KB. Check it with `/lui mem`.
 - **tooltip**: flat dark tooltip, class-colored name, a thin flat health bar under the tooltip.
 - **chat**: hides the chat button rail, menu, channel and voice buttons and the edge art; flat edit box; arrow keys move the cursor without Alt.
 - **minimap**: square map with a 1px border and no backdrop box. Zone text and clock sit inside the map edges, there's mouse-wheel zoom, and the round art and zoom buttons are hidden. Addon minimap buttons stay invisible until you hover the map. `GetMinimapShape()` returns "SQUARE" so minimap-button addons place their buttons correctly.
-- **meters**: the built-in damage meter and threat windows get the same flat look as everything else (border, flat bars, one font).
+- **meters**: the built-in damage meter gets the same flat look as everything else (border, flat bars, one font). It also catches meter windows created after login.
+- **threat**: Forever's meter has no threat mode, so LiteUI adds a small threat window. It sits directly above the damage meter at the same width and style, and shows the top 5 on your target: class colored, tank marked with `>`, your own name in white. It's event-driven (at most 4 updates a second) and only visible with an attackable target while you're in combat or in a group.
 - **declutter**: hides the bag slots and key ring (the backpack button remains).
 - **movers**: drag Character, Spellbook, Talents, Quest Log, Merchant, Professions, Auction House, Mail and other windows by their body. Protected windows are never moved in combat.
 - **cvars**: a one-time prompt for the settings preset below.
@@ -88,9 +94,10 @@ Graphics quality is never changed. CVars this client doesn't have are skipped an
 | Cast bar | above the cooldowns |
 | Player / target | either side of the cast bar; focus above target |
 | Chat | bottom left, 400 × 190 |
-| Damage meter, threat | bottom right, left of bars 4–5, **same size**, stacked damage then threat |
+| Damage meter | bottom right, left of bars 4–5 (extra meter windows stack above at the same size) |
+| Threat (LiteUI) | directly above the damage meter at its width |
 
-Anything this client doesn't expose is left where it was. You can fine-tune afterwards in Edit Mode; Blizzard stores the layout.
+Anything this client doesn't expose is left where it was. You can fine-tune afterwards in Edit Mode; Blizzard stores the layout. Setup also turns off the *Always Show Action Bars* setting, so bars without abilities don't show empty slot grids.
 
 **Chat**: runs Blizzard's *Reset Chat Windows*, then builds these tabs:
 

@@ -18,6 +18,7 @@ ns.defaults = {
 		declutter  = true,
 		movers     = true,
 		meters     = true,
+		threat     = true,
 	},
 	moversSave = false,   -- remember dragged window positions across sessions
 	positions  = {},      -- [frameName] = { point, relPoint, x, y }

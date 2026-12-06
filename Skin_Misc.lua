@@ -230,9 +230,26 @@ local function SkinMeterTree(frame, depth)
 	for _, c in ipairs({ frame:GetChildren() }) do SkinMeterTree(c, depth + 1) end
 end
 
+-- Hide the art of header/background children but keep their text and buttons.
+local function FlattenArt(parent)
+	for _, key in ipairs({ "Header", "TitleBar", "Background", "Bg" }) do
+		local c = parent[key]
+		if type(c) == "table" and c.GetObjectType then
+			if c:IsObjectType("Texture") then
+				c:SetAlpha(0)
+			elseif c.GetRegions then
+				for _, r in ipairs({ c:GetRegions() }) do
+					if r:IsObjectType("Texture") then r:SetAlpha(0) end
+				end
+			end
+		end
+	end
+end
+
 local function SkinMeter(f)
 	if f.NineSlice then f.NineSlice:SetAlpha(0) end
-	S.Hide(f.Border); S.Hide(f.Background); S.Hide(f.Bg)
+	S.Hide(f.Border)
+	FlattenArt(f)
 	S.CreateBorder(f)
 	SkinMeterTree(f, 0)
 	-- Rows are pooled and created as data arrives: re-walk after Blizzard refreshes.
@@ -249,11 +266,35 @@ local function SkinAllMeters()
 		if type(f) == "table" and f.GetObjectType and S.Once(f) then ns.Safe(SkinMeter, f) end
 	end
 end
+ns.SkinAllMeters = SkinAllMeters
+
+-- Session windows are created after login (and when you add one), so look again whenever
+-- the meter could have changed. Each look is a short name list; skinned frames are skipped.
+local meterHooked = false
+local function HookMeterRoot()
+	local root = _G.DamageMeter
+	if meterHooked or type(root) ~= "table" or not root.HookScript then return end
+	meterHooked = true
+	root:HookScript("OnShow", SkinAllMeters)
+	for _, m in ipairs({ "AddSessionWindow", "CreateSessionWindow", "SetupSessionWindow",
+		"AcquireSessionWindow", "OnSessionWindowAdded" }) do
+		if type(root[m]) == "function" then
+			hooksecurefunc(root, m, function() ns.Safe(SkinAllMeters) end)
+		end
+	end
+end
+
+local function Rescan()
+	ns.Safe(HookMeterRoot)
+	ns.Safe(SkinAllMeters)
+end
 
 ns.RegisterModule("meters", function()
-	SkinAllMeters()
-	-- Meters may be created by a load-on-demand Blizzard addon.
-	ns.OnAddonLoaded("Blizzard_DamageMeter", SkinAllMeters)
+	Rescan()
+	ns.OnAddonLoaded("Blizzard_DamageMeter", Rescan)
+	ns.On("PLAYER_ENTERING_WORLD", Rescan)
+	ns.On("PLAYER_REGEN_DISABLED", Rescan)
+	C_Timer.After(3, Rescan)
 end)
 
 -- Declutter -------------------------------------------------------------------------------------

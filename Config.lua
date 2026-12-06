@@ -1,23 +1,23 @@
 -- /lui slash commands. No options GUI: nothing extra in memory.
 local addonName, ns = ...
 
-local TOGGLES = { "actionbars", "units", "auras", "tooltip", "chat", "minimap", "declutter", "movers", "meters", "cvars" }
+local TOGGLES = { "actionbars", "units", "auras", "tooltip", "chat", "minimap", "declutter", "movers", "meters", "threat", "cvars" }
 
 local function Help()
 	ns.Print("commands:")
 	print("  /lui setup               - organise everything: bars, frames, meters + chat tabs")
-	print("  /lui bars                - arrange bars/frames only (Edit Mode layout 'LiteUI')")
+	print("  /lui bars                - arrange bars/frames only (Edit Mode import string)")
 	print("  /lui chat                - reset chat to General/Combat Log/Whispers/Guild/Trade/Loot")
 	print("  /lui status              - show module states")
 	print("  /lui toggle <module>     - enable/disable a module (needs /reload)")
 	print("  /lui cvars               - apply the recommended settings preset")
-	print("  /lui layout              - create + activate the 'LiteUI' Edit Mode layout")
-	print("  /lui layout export       - show an Edit Mode import string")
 	print("  /lui movers save on|off  - remember dragged window positions across sessions")
 	print("  /lui movers reset        - forget dragged window positions")
 	print("  /lui mem                 - LiteUI memory use")
 	print("  /lui errors              - show anything that failed to style")
 	print("  /lui inspect             - name the frame under the mouse (for bug reports)")
+	print("  /lui dump <Frame|editmode> - save frame/layout details to SavedVariables (for bug reports)")
+	print("  /lui threat              - show/hide a sample threat window to check placement")
 	print("  /lui reset               - restore all LiteUI defaults (needs /reload)")
 	print("  modules: " .. table.concat(TOGGLES, ", "))
 end
@@ -52,6 +52,60 @@ local function Inspect()
 	ns.Print(table.concat(chain, " < "))
 end
 
+-- Writes structure (not data) of a frame or the active Edit Mode layout into LiteUIDB.dump,
+-- readable after /reload in WTF/Account/<name>/SavedVariables/LiteUI.lua.
+local function Dump(target)
+	local out = {}
+	if target == "editmode" then
+		if not (C_EditMode and C_EditMode.GetLayouts and Enum and Enum.EditModeSystem) then
+			ns.Print("no Edit Mode API.") return
+		end
+		local names = {}
+		for k, v in pairs(Enum.EditModeSystem) do names[v] = k end
+		local info = C_EditMode.GetLayouts()
+		out[#out + 1] = "activeLayout=" .. tostring(info.activeLayout) .. " userLayouts=" .. #info.layouts
+		for _, l in ipairs(info.layouts) do out[#out + 1] = "layout: " .. tostring(l.layoutName) end
+		local presets = EditModePresetLayoutManager and EditModePresetLayoutManager.GetCopyOfPresetLayouts
+			and EditModePresetLayoutManager:GetCopyOfPresetLayouts() or {}
+		local all = {}
+		for _, l in ipairs(presets) do all[#all + 1] = l end
+		for _, l in ipairs(info.layouts) do all[#all + 1] = l end
+		local active = all[info.activeLayout]
+		for _, sys in ipairs(active and active.systems or {}) do
+			local settings = {}
+			for _, kv in ipairs(sys.settings or {}) do settings[#settings + 1] = kv.setting .. "=" .. tostring(kv.value) end
+			out[#out + 1] = ("%s[%s] %s"):format(names[sys.system] or sys.system, tostring(sys.systemIndex),
+				table.concat(settings, ","))
+		end
+	else
+		local f = target and _G[target]
+		if type(f) ~= "table" then ns.Print("usage: /lui dump <FrameName|editmode>") return end
+		for k, v in pairs(f) do
+			if type(k) == "string" then
+				local t = type(v)
+				if t == "table" and v.GetObjectType then t = v:GetObjectType() end
+				out[#out + 1] = k .. ": " .. t
+			end
+		end
+		local mt = getmetatable(f)
+		if mt and type(mt.__index) == "table" then
+			for k, v in pairs(mt.__index) do
+				if type(v) == "function" and type(k) == "string" and k:find("^%u") then out[#out + 1] = "method " .. k end
+			end
+		end
+		if f.GetRegions then
+			for i, r in ipairs({ f:GetRegions() }) do out[#out + 1] = ("region %d: %s %s"):format(i, r:GetObjectType(), tostring(r:GetName())) end
+		end
+		if f.GetChildren then
+			for i, c in ipairs({ f:GetChildren() }) do out[#out + 1] = ("child %d: %s %s"):format(i, c:GetObjectType(), tostring(c:GetName())) end
+		end
+	end
+	table.sort(out)
+	ns.db.dump = ns.db.dump or {}
+	ns.db.dump[target] = out
+	ns.Print(("dumped %d entries for %s - /reload, then share SavedVariables/LiteUI.lua."):format(#out, target))
+end
+
 local function Toggle(name)
 	if not name or not tContains(TOGGLES, name) then
 		ns.Print("unknown module. Try: " .. table.concat(TOGGLES, ", "))
@@ -72,9 +126,14 @@ SlashCmdList.LITEUI = function(msg)
 	elseif cmd == "chat" then ns.SetupChat()
 	elseif cmd == "errors" then Errors()
 	elseif cmd == "inspect" then Inspect()
+	elseif cmd == "threat" then ns.ToggleThreatTest()
+	elseif cmd == "dump" then
+		-- keep the frame name's case
+		local raw = select(2, strsplit(" ", (msg or ""):trim()))
+		Dump(a == "editmode" and "editmode" or raw)
 	elseif cmd == "cvars" then ns.ApplyCVars()
 	elseif cmd == "layout" then
-		if a == "export" then ns.ExportLayout() else ns.ApplyLayout() end
+		ns.ApplyLayout()
 	elseif cmd == "movers" then
 		if a == "save" and (b == "on" or b == "off") then
 			ns.SetMoverSave(b == "on")

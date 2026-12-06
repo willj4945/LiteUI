@@ -74,8 +74,10 @@ local function Dump(target)
 		for _, sys in ipairs(active and active.systems or {}) do
 			local settings = {}
 			for _, kv in ipairs(sys.settings or {}) do settings[#settings + 1] = kv.setting .. "=" .. tostring(kv.value) end
-			out[#out + 1] = ("%s[%s] %s"):format(names[sys.system] or sys.system, tostring(sys.systemIndex),
-				table.concat(settings, ","))
+			local a = sys.anchorInfo or {}
+			out[#out + 1] = ("%s[%s] %s @%s,%s,%s,%s"):format(names[sys.system] or sys.system,
+				tostring(sys.systemIndex), table.concat(settings, ","), tostring(a.point),
+				tostring(a.relativePoint), tostring(a.offsetX), tostring(a.offsetY))
 		end
 	else
 		local f = target and _G[target]

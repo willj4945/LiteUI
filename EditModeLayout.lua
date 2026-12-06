@@ -58,6 +58,14 @@ local PLACEMENTS = {
 	{ ST, STI, "StatusTrackingBar2", "BOTTOM", "BOTTOM", 0, 11 },
 	{ ST, STI, "ExperienceBar",      "BOTTOM", "BOTTOM", 0, 2 },
 	{ ST, STI, "ReputationBar",      "BOTTOM", "BOTTOM", 0, 11 },
+	-- Forever's built-in swing timer (main hand, off hand, ranged): stacked just above the cast bar.
+	{ "SwingTimer", nil, 1,    "BOTTOM", "BOTTOM", 0, 306 },
+	{ "SwingTimer", nil, 2,    "BOTTOM", "BOTTOM", 0, 322 },
+	{ "SwingTimer", nil, 3,    "BOTTOM", "BOTTOM", 0, 338 },
+	-- Buffs, then debuffs, in a block left of the minimap; quest tracker under the minimap.
+	{ "AuraFrame", nil, 1,     "TOPRIGHT", "TOPRIGHT", -230,   -8 },
+	{ "AuraFrame", nil, 2,     "TOPRIGHT", "TOPRIGHT", -230, -110 },
+	{ "ObjectiveTracker", nil, nil, "TOPRIGHT", "TOPRIGHT", -16, -235 },
 }
 
 local function Supported()
@@ -129,7 +137,9 @@ local function Place(layout, sysName, idxTable, idxName, point, relPoint, x, y, 
 	local sys = Enum.EditModeSystem[sysName]
 	if sys == nil then return false end
 	local idx
-	if idxTable then
+	if type(idxName) == "number" then
+		idx = idxName -- index confirmed by /lui dump; its enum name isn't known
+	elseif idxTable then
 		local t = Enum[idxTable]
 		idx = t and t[idxName]
 		if idx == nil then return false end

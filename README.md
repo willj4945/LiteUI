@@ -97,6 +97,9 @@ Graphics quality is never changed. CVars this client doesn't have are skipped an
 | Micro menu + bags | compact row in the bottom-right corner, **invisible until you hover it** |
 | Cooldown Manager | above the bars (Essential, then Utility) |
 | Cast bar | above the cooldowns |
+| Swing timer (built-in) | main hand / off hand / ranged stacked just above the cast bar |
+| Buffs / debuffs | a block left of the minimap: buffs on top, debuffs under them |
+| Quest tracker | under the minimap and Questie tracker line |
 | Player / target | either side of the cast bar; focus above target |
 | Chat | bottom left, 400 × 190 |
 | Damage meter | bottom right, above the micro/bag row, left of bars 4–5 (extra meter windows stack above at the same size) |

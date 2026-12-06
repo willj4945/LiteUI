@@ -29,20 +29,25 @@ The memory target is under 250 KB. Check it with `/lui mem`.
 ## Install
 1. Copy the `LiteUI` folder to `World of Warcraft/_forever_/Interface/AddOns/LiteUI`. The folder name must be `LiteUI`.
 2. Start the game and log in. LiteUI offers its recommended settings once (a Yes/No prompt).
-3. Optional: run `/lui layout` to create and activate the **LiteUI** Edit Mode layout, then `/reload`.
+3. Accept the **organise your UI?** prompt (or run `/lui setup` any time), then `/reload`.
 
 `LiteUI_Forever.toc` targets interface **16001**. `LiteUI.toc` is an identical fallback for clients that ignore the TOC suffix. If a patch bumps the interface number, update `## Interface:` in both files.
 
 ## Commands
 ```
+/lui setup               organise everything: bars, frames, meters + chat tabs (asks first)
+/lui bars                bars/frames only (same as /lui layout)
+/lui chat                reset chat to the LiteUI tabs
 /lui status              module states
-/lui toggle <module>     actionbars | units | auras | tooltip | chat | minimap | declutter | movers | cvars   (then /reload)
+/lui toggle <module>     actionbars | units | auras | tooltip | chat | minimap | declutter | movers | meters | cvars   (then /reload)
 /lui cvars               apply the settings preset
 /lui layout              create + activate the "LiteUI" Edit Mode layout
 /lui layout export       show an import string (Edit Mode > Import) to share the layout
 /lui movers save on|off  keep dragged window positions across sessions (default: session only)
 /lui movers reset        forget dragged positions
 /lui mem                 memory use
+/lui errors              anything that failed to style (send this if something looks off)
+/lui inspect             name of the frame under the mouse (for bug reports)
 /lui reset               restore defaults (then /reload)
 ```
 
@@ -52,7 +57,8 @@ The memory target is under 250 KB. Check it with `/lui mem`.
 - **auras**: cropped buff and debuff icons, a thin dispel-colored debuff outline, outlined timers.
 - **tooltip**: flat dark tooltip, class-colored name, a thin flat health bar under the tooltip.
 - **chat**: hides the chat button rail, menu, channel and voice buttons and the edge art; flat edit box; arrow keys move the cursor without Alt.
-- **minimap**: square mask, 1px border, mouse-wheel zoom, borders and zoom buttons hidden. It provides `GetMinimapShape()` so minimap-button addons place their buttons correctly.
+- **minimap**: square map with a 1px border and no backdrop box. Zone text and clock sit inside the map edges, there's mouse-wheel zoom, and the round art and zoom buttons are hidden. Addon minimap buttons stay invisible until you hover the map. `GetMinimapShape()` returns "SQUARE" so minimap-button addons place their buttons correctly.
+- **meters**: the built-in damage meter and threat windows get the same flat look as everything else (border, flat bars, one font).
 - **declutter**: hides the bag slots and key ring (the backpack button remains).
 - **movers**: drag Character, Spellbook, Talents, Quest Log, Merchant, Professions, Auction House, Mail and other windows by their body. Protected windows are never moved in combat.
 - **cvars**: a one-time prompt for the settings preset below.
@@ -69,15 +75,35 @@ The memory target is under 250 KB. Check it with `/lui mem`.
 
 Graphics quality is never changed. CVars this client doesn't have are skipped and counted.
 
-## Edit Mode layout (`/lui layout`)
-LiteUI copies your current layout to an account-wide layout named **LiteUI** and makes it active. In that copy:
-- Action bars 1–3 are stacked at the bottom center.
-- Player and target frames sit low on either side of center, and focus sits above target.
-- The cast bar is above the bars.
-- The Cooldown Manager (Essential and Utility) is centered above the bars.
-- The Damage Meter is at the bottom right.
+## Setup (`/lui setup`)
+**Frames**: an account-wide Edit Mode layout named **LiteUI**, built from your current layout and made active.
 
-Any system this client doesn't expose is left where it was. You can fine-tune everything afterwards in Edit Mode, and the layout is stored by Blizzard, not by LiteUI.
+| Frame | Position |
+|---|---|
+| Action bars 1–3 | stacked 3 × 12 at bottom center; empty slots hidden; bar art and page arrows off |
+| Action bars 4–5 | vertical, side by side at the right edge |
+| Action bars 6–8 | where they were, with empty slots hidden |
+| Stance / pet bar | just above bar 3, left / right |
+| Cooldown Manager | above the bars (Essential, then Utility) |
+| Cast bar | above the cooldowns |
+| Player / target | either side of the cast bar; focus above target |
+| Chat | bottom left, 400 × 190 |
+| Damage meter, threat | bottom right, left of bars 4–5, **same size**, stacked damage then threat |
+
+Anything this client doesn't expose is left where it was. You can fine-tune afterwards in Edit Mode; Blizzard stores the layout.
+
+**Chat**: runs Blizzard's *Reset Chat Windows*, then builds these tabs:
+
+| Tab | Shows |
+|---|---|
+| General | normal chat, whispers and guild; loot/XP spam and Trade/LFG removed |
+| Combat Log | Blizzard's combat log |
+| Whispers | whispers and Battle.net whispers |
+| Guild | guild, officer, guild achievements |
+| Trade | Trade and LookingForGroup channels |
+| Loot | loot, money, currency, skill-ups, XP, reputation |
+
+Resetting removes custom tabs, so re-add any you need (e.g. an RP tab) afterwards.
 
 ## Testing checklist (in game)
 - [ ] Turn on `/console scriptErrors 1`, `/reload`: no Lua errors.

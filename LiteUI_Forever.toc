@@ -2,7 +2,7 @@
 ## Title: |cff33bbffLite|rUI
 ## Notes: Lightweight skin & declutter for Blizzard's own UI. No libraries, no OnUpdate.
 ## Author: LiteUI
-## Version: 1.0.0
+## Version: 1.1.0
 ## SavedVariables: LiteUIDB
 ## IconTexture: Interface\Icons\INV_Misc_Gear_01
 
@@ -15,4 +15,5 @@ Skin_Misc.lua
 Movers.lua
 CVars.lua
 EditModeLayout.lua
+ChatSetup.lua
 Config.lua

@@ -96,28 +96,164 @@ ns.RegisterModule("chat", function()
 end)
 
 -- Minimap -----------------------------------------------------------------------------------
+-- Square map, 1px border, no backdrop box, zone text + clock inside the map edges,
+-- addon buttons hidden until the cursor is over the map.
+local SQUARE_MASK = "Interface\\ChatFrame\\ChatFrameBackground"
+local mapButtons = {}   -- addon buttons we fade
+local BLIZZ_PREFIX = { "MiniMap", "Minimap", "GameTime", "TimeManager", "Queue", "Expansion",
+	"GarrisonLanding", "Battlefield", "LFG", "HybridMinimap" }
+
+local function IsBlizzard(name)
+	if not name then return true end -- anonymous children are Blizzard art/pins
+	for _, p in ipairs(BLIZZ_PREFIX) do
+		if name:sub(1, #p) == p then return true end
+	end
+	return false
+end
+
+local function SetButtonsShown(shown)
+	for b in pairs(mapButtons) do b:SetAlpha(shown and 1 or 0) end
+end
+
+local function OnMapLeave()
+	if not Minimap:IsMouseOver(6, -6, -6, 6) then SetButtonsShown(false) end
+end
+
+local function CollectButtons()
+	for _, child in ipairs({ Minimap:GetChildren() }) do
+		local name = child.GetName and child:GetName()
+		if not mapButtons[child] and child:IsObjectType("Button")
+			and (name and (name:find("^LibDBIcon10_") or not IsBlizzard(name))) then
+			mapButtons[child] = true
+			child:SetAlpha(0)
+			child:HookScript("OnEnter", function() SetButtonsShown(true) end)
+			child:HookScript("OnLeave", OnMapLeave)
+		end
+	end
+end
+
+local applyingMask
+local function ApplyMask()
+	if applyingMask then return end
+	applyingMask = true
+	Minimap:SetMaskTexture(SQUARE_MASK)
+	applyingMask = false
+end
+
+local function FlattenHeader(M)
+	-- Zone text: inside the top edge of the map.
+	local zone = (MinimapCluster and MinimapCluster.ZoneTextButton) or MinimapZoneTextButton
+	local zoneText = MinimapZoneText or (zone and zone.Text)
+	if zone then
+		zone:SetParent(M)
+		zone:ClearAllPoints()
+		zone:SetPoint("TOP", M, "TOP", 0, -3)
+		zone:SetFrameLevel(M:GetFrameLevel() + 5)
+	end
+	if zoneText then S.SetFont(zoneText, 11, "OUTLINE") end
+	S.Hide(MinimapCluster and MinimapCluster.BorderTop)
+	S.Hide(MinimapBorderTop)
+	-- Clock: bottom edge of the map, no background art.
+	ns.OnAddonLoaded("Blizzard_TimeManager", function()
+		local clock = TimeManagerClockButton
+		if not clock then return end
+		for _, r in ipairs({ clock:GetRegions() }) do
+			if r:IsObjectType("Texture") then r:SetAlpha(0) end
+		end
+		clock:ClearAllPoints()
+		clock:SetPoint("BOTTOM", M, "BOTTOM", 0, -2)
+		if TimeManagerClockTicker then S.SetFont(TimeManagerClockTicker, 11, "OUTLINE") end
+	end)
+end
+
 ns.RegisterModule("minimap", function()
 	local M = Minimap
 	if not M then return end
-	M:SetMaskTexture(S.FLAT)                 -- square
+	ApplyMask()
+	-- Blizzard (or another addon) may reset the mask later; put ours back each time.
+	hooksecurefunc(M, "SetMaskTexture", function(_, tex)
+		if tex ~= SQUARE_MASK then ApplyMask() end
+	end)
+	-- Border only: no fill, so nothing dark ever shows behind the map.
 	S.CreateBorder(M, 1, true)
 	-- Convention read by minimap-button libraries.
 	if not GetMinimapShape then
 		function GetMinimapShape() return "SQUARE" end -- luacheck: ignore 111
 	end
-	for _, obj in ipairs({ MinimapBorder, MinimapBorderTop, MinimapCompassTexture, MinimapNorthTag,
-		MinimapCluster and MinimapCluster.BorderTop }) do
+	for _, obj in ipairs({ MinimapBorder, MinimapCompassTexture, MinimapNorthTag,
+		M.Background, MinimapCluster and MinimapCluster.Background }) do
 		S.Hide(obj)
+	end
+	-- Round backdrop art: hide its textures, not the frame (it parents real buttons).
+	if MinimapBackdrop then
+		for _, r in ipairs({ MinimapBackdrop:GetRegions() }) do
+			if r:IsObjectType("Texture") then r:SetAlpha(0) end
+		end
 	end
 	for _, f in ipairs({ MinimapZoomIn, MinimapZoomOut, M.ZoomIn, M.ZoomOut,
 		MiniMapWorldMapButton, MinimapToggleButton }) do
 		S.KeepHidden(f)
 	end
+	ns.Safe(FlattenHeader, M)
+
 	M:EnableMouseWheel(true)
 	M:HookScript("OnMouseWheel", function(self, delta)
 		local z = self:GetZoom() + (delta > 0 and 1 or -1)
 		if z >= 0 and z <= self:GetZoomLevels() - 1 then self:SetZoom(z) end
 	end)
+
+	-- Addon buttons: invisible until hover. Scan now and once more after late-loading addons.
+	M:HookScript("OnEnter", function() SetButtonsShown(true) end)
+	M:HookScript("OnLeave", OnMapLeave)
+	CollectButtons()
+	C_Timer.After(5, function() ns.Safe(CollectButtons); ns.Safe(ApplyMask) end)
+end)
+
+-- Meters (built-in damage meter / threat) ----------------------------------------------------------
+-- Frame names are best guesses; anything missing is skipped. `/lui inspect` over a meter
+-- prints its real name so it can be added here.
+local METER_FRAMES = { "DamageMeter", "DamageMeterFrame", "ThreatMeter", "ThreatMeterFrame",
+	"ThreatFrame", "CombatMeter" }
+for i = 1, 4 do
+	METER_FRAMES[#METER_FRAMES + 1] = "DamageMeterSessionWindow" .. i
+	METER_FRAMES[#METER_FRAMES + 1] = "ThreatMeterWindow" .. i
+end
+
+local function SkinMeterTree(frame, depth)
+	if depth > 4 or not frame or frame:IsForbidden() then return end
+	if frame:IsObjectType("StatusBar") then
+		if S.Once(frame) then S.SetFlatBar(frame) end
+	end
+	for _, r in ipairs({ frame:GetRegions() }) do
+		if r:IsObjectType("FontString") and S.Once(r) then S.SetFont(r, 11, "OUTLINE") end
+	end
+	for _, c in ipairs({ frame:GetChildren() }) do SkinMeterTree(c, depth + 1) end
+end
+
+local function SkinMeter(f)
+	if f.NineSlice then f.NineSlice:SetAlpha(0) end
+	S.Hide(f.Border); S.Hide(f.Background); S.Hide(f.Bg)
+	S.CreateBorder(f)
+	SkinMeterTree(f, 0)
+	-- Rows are pooled and created as data arrives: re-walk after Blizzard refreshes.
+	local function rewalk() ns.Safe(SkinMeterTree, f, 0) end
+	f:HookScript("OnShow", rewalk)
+	for _, m in ipairs({ "Refresh", "Update", "UpdateBars", "Layout" }) do
+		if type(f[m]) == "function" then hooksecurefunc(f, m, rewalk) break end
+	end
+end
+
+local function SkinAllMeters()
+	for _, name in ipairs(METER_FRAMES) do
+		local f = _G[name]
+		if type(f) == "table" and f.GetObjectType and S.Once(f) then ns.Safe(SkinMeter, f) end
+	end
+end
+
+ns.RegisterModule("meters", function()
+	SkinAllMeters()
+	-- Meters may be created by a load-on-demand Blizzard addon.
+	ns.OnAddonLoaded("Blizzard_DamageMeter", SkinAllMeters)
 end)
 
 -- Declutter -------------------------------------------------------------------------------------

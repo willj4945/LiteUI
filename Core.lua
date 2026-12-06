@@ -17,10 +17,12 @@ ns.defaults = {
 		minimap    = true,
 		declutter  = true,
 		movers     = true,
+		meters     = true,
 	},
 	moversSave = false,   -- remember dragged window positions across sessions
 	positions  = {},      -- [frameName] = { point, relPoint, x, y }
 	cvarsPrompted = false,
+	setupPrompted = false,
 }
 
 local function merge(dst, src)
@@ -125,9 +127,15 @@ ns.On("PLAYER_REGEN_ENABLED", function()
 end)
 
 -- Error isolation: one broken skin target must never break the whole addon.
+-- Failures are always recorded (capped) so `/lui errors` can show what broke at login.
+ns.errors = {}
 function ns.Safe(fn, ...)
 	local ok, err = pcall(fn, ...)
-	if not ok and ns.debug then ns.Print("|cffff5555error|r", err) end
+	if not ok then
+		if #ns.errors < 20 then ns.errors[#ns.errors + 1] = tostring(err) end
+		if ns.debug then ns.Print("|cffff5555error|r", err) end
+	end
+	return ok
 end
 
 -- Boot ----------------------------------------------------------------------------
@@ -147,7 +155,9 @@ ns.On("ADDON_LOADED", OnAddonLoaded)
 local function OnLogin(event)
 	for _, m in ipairs(ns.modules) do
 		if ns.IsEnabled(m.name) then
-			ns.Safe(m.init)
+			if not ns.Safe(m.init) then
+				ns.errors[#ns.errors] = m.name .. ": " .. ns.errors[#ns.errors]
+			end
 		end
 	end
 	ns.Off(event, OnLogin)

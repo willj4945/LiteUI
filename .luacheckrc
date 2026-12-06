@@ -28,5 +28,11 @@ read_globals = {
 	"Minimap", "MinimapBorder", "MinimapBorderTop", "MinimapCompassTexture", "MinimapNorthTag",
 	"MinimapCluster", "MinimapZoomIn", "MinimapZoomOut", "MiniMapWorldMapButton", "MinimapToggleButton",
 	"KeyRingButton", "UpdateUIPanelPositions",
+	-- chat setup / minimap / inspect (v1.1)
+	"ChatFrame1", "ChatFrame_AddChannel", "ChatFrame_AddMessageGroup", "ChatFrame_RemoveAllChannels",
+	"ChatFrame_RemoveAllMessageGroups", "ChatFrame_RemoveChannel", "ChatFrame_RemoveMessageGroup", "ChatTypeGroup",
+	"FCF_GetChatWindowInfo", "FCF_OpenNewWindow", "FCF_ResetChatWindows", "FCF_SavePositionAndDimensions",
+	"FCF_SelectDockFrame", "FCF_SetChatWindowFontSize", "GetChatWindowChannels", "GetMouseFoci", "GetMouseFocus",
+	"MinimapBackdrop", "MinimapZoneText", "MinimapZoneTextButton", "TimeManagerClockButton", "TimeManagerClockTicker",
 	"_G",
 }

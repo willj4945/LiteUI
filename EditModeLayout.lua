@@ -31,6 +31,7 @@ local HIDE_EMPTY = { { "AlwaysShowButtons", 0 } }
 local AB, ABI = "ActionBar", "EditModeActionBarSystemIndices"
 local UF, UFI = "UnitFrame", "EditModeUnitFrameSystemIndices"
 local CD, CDI = "CooldownViewer", "EditModeCooldownViewerSystemIndices"
+local ST, STI = "StatusTrackingBar", "EditModeStatusTrackingBarSystemIndices"
 local PLACEMENTS = {
 	{ AB, ABI, "MainBar",      "BOTTOM", "BOTTOM",    0,  20, MAIN },
 	{ AB, ABI, "Bar2",         "BOTTOM", "BOTTOM",    0,  62, H12 },
@@ -40,8 +41,8 @@ local PLACEMENTS = {
 	{ AB, ABI, "Bar6",         nil, nil, nil, nil, HIDE_EMPTY },
 	{ AB, ABI, "Bar7",         nil, nil, nil, nil, HIDE_EMPTY },
 	{ AB, ABI, "Bar8",         nil, nil, nil, nil, HIDE_EMPTY },
-	{ AB, ABI, "StanceBar",    "BOTTOM", "BOTTOM", -150, 148 },
-	{ AB, ABI, "PetActionBar", "BOTTOM", "BOTTOM",  150, 148 },
+	{ AB, ABI, "StanceBar",    "BOTTOM", "BOTTOM",    0, 148, { { "Orientation", 0 } } },
+	{ AB, ABI, "PetActionBar", "BOTTOM", "BOTTOM", -260, 148 },
 	{ CD, CDI, "Essential",    "BOTTOM", "BOTTOM",    0, 192 },
 	{ CD, CDI, "Utility",      "BOTTOM", "BOTTOM",    0, 236 },
 	{ "CastBar", nil, nil,     "BOTTOM", "BOTTOM",    0, 282 },
@@ -49,6 +50,14 @@ local PLACEMENTS = {
 	{ UF, UFI, "Target",       "BOTTOM", "BOTTOM",  290, 300 },
 	{ UF, UFI, "Focus",        "BOTTOM", "BOTTOM",  290, 420 },
 	{ "ChatFrame", nil, nil,   "BOTTOMLEFT", "BOTTOMLEFT", 12, 12, nil, { CHAT_W, CHAT_H } },
+	-- Micro menu + bags: compact row in the bottom-right corner (faded until hover by Fade.lua).
+	{ "MicroMenu", nil, nil,   "BOTTOMRIGHT", "BOTTOMRIGHT", -4, 4, { { "Orientation", 0 } } },
+	{ "Bags", nil, nil,        "BOTTOMRIGHT", "BOTTOMRIGHT", -4, 30, { { "Orientation", 0 } } },
+	-- XP (bottom) and reputation (above it) directly under action bar 1; Skin_Misc makes them thin.
+	{ ST, STI, "StatusTrackingBar1", "BOTTOM", "BOTTOM", 0, 2 },
+	{ ST, STI, "StatusTrackingBar2", "BOTTOM", "BOTTOM", 0, 11 },
+	{ ST, STI, "ExperienceBar",      "BOTTOM", "BOTTOM", 0, 2 },
+	{ ST, STI, "ReputationBar",      "BOTTOM", "BOTTOM", 0, 11 },
 }
 
 local function Supported()
@@ -149,7 +158,7 @@ local function PlaceMeters(layout)
 		if ra ~= rb then return ra < rb end
 		return a < b
 	end)
-	local placed, y = 0, 12
+	local placed, y = 0, 56 -- start above the micro menu / bags row
 	for _, name in ipairs(names) do
 		local sys = Enum.EditModeSystem[name]
 		local enum = SettingEnum(name)

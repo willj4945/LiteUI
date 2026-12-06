@@ -1,7 +1,7 @@
 -- /lui slash commands. No options GUI: nothing extra in memory.
 local addonName, ns = ...
 
-local TOGGLES = { "actionbars", "units", "auras", "tooltip", "chat", "minimap", "declutter", "movers", "meters", "threat", "cvars" }
+local TOGGLES = { "actionbars", "units", "auras", "tooltip", "chat", "minimap", "declutter", "movers", "meters", "threat", "fade", "xpbars", "cvars" }
 
 local function Help()
 	ns.Print("commands:")

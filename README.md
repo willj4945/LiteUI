@@ -44,7 +44,7 @@ The memory target is under 250 KB. Check it with `/lui mem`.
 /lui threat              show/hide a sample threat window to check placement
 /lui chat                reset chat to the LiteUI tabs
 /lui status              module states
-/lui toggle <module>     actionbars | units | auras | tooltip | chat | minimap | declutter | movers | meters | threat | cvars   (then /reload)
+/lui toggle <module>     actionbars | units | auras | tooltip | chat | minimap | declutter | movers | meters | threat | fade | xpbars | cvars   (then /reload)
 /lui cvars               apply the settings preset
 /lui layout              create + activate the "LiteUI" Edit Mode layout
 /lui movers save on|off  keep dragged window positions across sessions (default: session only)
@@ -65,7 +65,9 @@ The memory target is under 250 KB. Check it with `/lui mem`.
 - **minimap**: square map with a 1px border and no backdrop box. Zone text and clock sit inside the map edges, there's mouse-wheel zoom, and the round art and zoom buttons are hidden. Addon minimap buttons stay invisible until you hover the map. `GetMinimapShape()` returns "SQUARE" so minimap-button addons place their buttons correctly.
 - **meters**: the built-in damage meter gets the same flat look as everything else (border, flat bars, one font). It also catches meter windows created after login.
 - **threat**: Forever's meter has no threat mode, so LiteUI adds a small threat window. It sits directly above the damage meter at the same width and style, and shows the top 5 on your target: class colored, tank marked with `>`, your own name in white. It's event-driven (at most 4 updates a second) and only visible with an attackable target while you're in combat or in a group.
-- **declutter**: hides the bag slots and key ring (the backpack button remains).
+- **declutter**: hides the key ring.
+- **fade**: the micro menu and bag buttons are invisible until you mouse over them. They stay visible while your backpack is open, and keybinds work as normal. Only alpha changes, so it is safe in combat.
+- **xpbars**: XP and reputation become thin (6 px) flat bars matching bar 1's width, keeping Blizzard's colors. Text appears on hover.
 - **movers**: drag Character, Spellbook, Talents, Quest Log, Merchant, Professions, Auction House, Mail and other windows by their body. Protected windows are never moved in combat.
 - **cvars**: a one-time prompt for the settings preset below.
 
@@ -89,12 +91,15 @@ Graphics quality is never changed. CVars this client doesn't have are skipped an
 | Action bars 1–3 | stacked 3 × 12 at bottom center; empty slots hidden; bar art and page arrows off |
 | Action bars 4–5 | vertical, side by side at the right edge |
 | Action bars 6–8 | where they were, with empty slots hidden |
-| Stance / pet bar | just above bar 3, left / right |
+| Stance (druid forms) | centered just above bar 3 |
+| Pet bar | to the left of the stance bar |
+| XP / reputation | thin flat bars directly under bar 1 (XP bottom, rep above); text on hover |
+| Micro menu + bags | compact row in the bottom-right corner, **invisible until you hover it** |
 | Cooldown Manager | above the bars (Essential, then Utility) |
 | Cast bar | above the cooldowns |
 | Player / target | either side of the cast bar; focus above target |
 | Chat | bottom left, 400 × 190 |
-| Damage meter | bottom right, left of bars 4–5 (extra meter windows stack above at the same size) |
+| Damage meter | bottom right, above the micro/bag row, left of bars 4–5 (extra meter windows stack above at the same size) |
 | Threat (LiteUI) | directly above the damage meter at its width |
 
 Anything this client doesn't expose is left where it was. You can fine-tune afterwards in Edit Mode; Blizzard stores the layout. Setup also turns off the *Always Show Action Bars* setting, so bars without abilities don't show empty slot grids.

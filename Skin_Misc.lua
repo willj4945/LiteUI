@@ -298,8 +298,93 @@ ns.RegisterModule("meters", function()
 end)
 
 -- Declutter -------------------------------------------------------------------------------------
--- Only cosmetic, non-protected frames. Backpack button stays; bag slots are reachable by it.
+-- Only cosmetic, non-protected frames. (Bag slots stay: Fade.lua shows them on hover.)
 ns.RegisterModule("declutter", function()
-	for i = 0, 3 do S.KeepHidden(_G["CharacterBag" .. i .. "Slot"]) end
 	S.KeepHidden(KeyRingButton)
+end)
+
+-- XP / reputation bars -------------------------------------------------------------------------
+-- Thin and flat under action bar 1 (Edit Mode places them; we size and restyle). Blizzard's
+-- colors are kept; the text shows only while hovering the bar.
+local XP_HEIGHT = 6
+
+local function TrackingContainers()
+	local list = {}
+	local m = _G.StatusTrackingBarManager
+	if type(m) == "table" then
+		for _, key in ipairs({ "MainStatusTrackingBarContainer", "SecondaryStatusTrackingBarContainer" }) do
+			if type(m[key]) == "table" then list[#list + 1] = m[key] end
+		end
+		if #list == 0 and type(m.bars) == "table" then
+			for _, b in pairs(m.bars) do list[#list + 1] = b end
+		end
+	end
+	if #list == 0 then -- classic-style bars
+		for _, f in ipairs({ _G.MainMenuExpBar, _G.ReputationWatchBar }) do
+			if type(f) == "table" then list[#list + 1] = f end
+		end
+	end
+	return list
+end
+
+-- Walk a bar container once: flat StatusBars, hide art textures, collect text.
+local function StyleTracking(frame, texts, depth)
+	if depth > 4 or not frame or frame:IsForbidden() then return end
+	if frame:IsObjectType("StatusBar") then
+		S.SetFlatBar(frame)
+		S.CreateBorder(frame)
+	end
+	for _, r in ipairs({ frame:GetRegions() }) do
+		if r:IsObjectType("FontString") then
+			texts[#texts + 1] = r
+		elseif r:IsObjectType("Texture") and not frame:IsObjectType("StatusBar") then
+			r:SetAlpha(0) -- frame art, end caps, tick marks (the bar fill lives on the StatusBar)
+		end
+	end
+	for _, c in ipairs({ frame:GetChildren() }) do StyleTracking(c, texts, depth + 1) end
+end
+
+local function SizeTracking(c)
+	if c:IsProtected() and InCombatLockdown() then return end
+	local main = _G.MainActionBar or _G.MainMenuBar
+	local w = main and main.GetWidth and main:GetWidth()
+	if w and w > 100 then c:SetWidth(w) end
+	c:SetHeight(XP_HEIGHT)
+	for _, child in ipairs({ c:GetChildren() }) do
+		if child:IsObjectType("StatusBar") or child.StatusBar then
+			child:SetHeight(XP_HEIGHT)
+			if w and w > 100 then child:SetWidth(w) end
+		end
+	end
+end
+
+local function SetTextsShown(texts, shown)
+	for _, t in ipairs(texts) do t:SetAlpha(shown and 1 or 0) end
+end
+
+ns.RegisterModule("xpbars", function()
+	for _, c in ipairs(TrackingContainers()) do
+		if S.Once(c) then
+			local texts = {}
+			ns.Safe(StyleTracking, c, texts, 0)
+			SetTextsShown(texts, false)
+			c:HookScript("OnEnter", function() SetTextsShown(texts, true) end)
+			c:HookScript("OnLeave", function() SetTextsShown(texts, false) end)
+			ns.RunOutOfCombat(function() ns.Safe(SizeTracking, c) end)
+		end
+	end
+	-- Blizzard re-lays bars out when what is tracked changes; re-apply our size after it.
+	local m = _G.StatusTrackingBarManager
+	if type(m) == "table" then
+		for _, fn in ipairs({ "UpdateBarsShown", "LayoutBars", "UpdateBarTicks" }) do
+			if type(m[fn]) == "function" then
+				hooksecurefunc(m, fn, function()
+					for _, c in ipairs(TrackingContainers()) do
+						ns.RunOutOfCombat(function() ns.Safe(SizeTracking, c) end)
+					end
+				end)
+				break
+			end
+		end
+	end
 end)
